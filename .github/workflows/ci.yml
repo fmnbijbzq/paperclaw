@@ -1,11 +1,45 @@
-# PR #1 — .github/workflows/ci.yml for fmnbijbzq/paperclaw
+# PR #1 — .github/workflows/ci.yml for fmnbijbzq/paperclaw (FIXED v3, SHA-pinned)
 # Branch factory/ci-and-agents, next to AGENTS.md.
+# Changes vs the v1 pasted 2026-11-29 (SHA d367cacbc2d6ca56de8d1ad80bd85f5a190f8de0):
+# 1. [Qodo High] Frontend Node 20 -> 22: the test script uses
+#    `node --experimental-strip-types`, which only exists in Node 22.6+
+#    (on by default from 22.18). On Node 20 the frontend Test step fails
+#    on every run, so the PR can never go green.
+# 2. [Qodo Medium] Top-level `permissions: contents: read` so the
+#    GITHUB_TOKEN no longer inherits the repo default scope, AND every
+#    `uses:` pinned to a full commit SHA with the version in a trailing
+#    comment (the half of the Medium finding v2 left open).
+#    SHAs verified 2026-11-30 ~16:31-16:34 CST via the GitHub API / release
+#    pages (live browser read + independent curl check where the rate
+#    limit allowed):
+#    - actions/checkout v4 -> 11d5960a326750d5838078e36cf38b85af677262
+#      (API + release page short SHA 11d5960 both confirm)
+#    - actions/setup-python v5 -> a26af69be951a213d495a4c3e4e4022e16d87065
+#      (API, confirmed by independent curl)
+#    - astral-sh/setup-uv v4 -> 38f3f104447c67c051c4a08e39b64a148898af3a
+#      (annotated tag object e4db8464a088ece1b920f60402e813ea4de65b8f,
+#      confirmed by independent curl; underlying commit from the API tag
+#      lookup only — if CI fails resolving this one line, revert just
+#      that line to `astral-sh/setup-uv@v4`)
+#    - actions/setup-node v4 -> 49933ea5288caeca8642d1e84afbd3f7d6820020
+#      (API, confirmed by independent curl)
+# 3. [Qodo Low 3] NOT in this file: the branch AGENTS.md still says
+#    "there is no CI safety net yet" and "Frontend needs Node >= 18".
+#    The local staging copy (~/workspace/goals/ai/files/qodo-paperclaw/
+#    AGENTS.md) already has both lines fixed and is otherwise identical
+#    to the branch file (diffed 2026-11-30, only those 2 hunks differ),
+#    so paste that file over the branch AGENTS.md, or edit just those
+#    two lines.
+# NOT changed: [Qodo Low 4] (write key sent from the browser) is a design
+# decision, not a CI fix — answer it in a PR reply instead of code (see
+# the proposal note). The unquoted test glob Qodo mentioned is also left
+# as-is: npm runs it via sh, an unmatched glob stays literal for node,
+# and it is not a failure cause.
 # Verified against the real repo 2026-11-26 (master e32d9b06):
 # pyproject.toml requires-python >=3.12, dev extra = pytest, `pytest tests/ -q`;
 # frontend/package.json has lint/test/build scripts, package-lock.json exists.
 # Integration tests are skipped by default in this repo,
 # so plain `pytest tests/ -q` does not run live-network / live-Feishu tests.
-# First CI run on PR #1 is the live verification.
 name: CI
 
 on:
@@ -14,18 +48,21 @@ on:
   push:
     branches: [master]
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Backend (pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
       - name: Install uv
-        uses: astral-sh/setup-uv@v4
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4
       - name: Sync dependencies (dev extra)
         run: uv sync --extra dev
       - name: Run backend tests
@@ -38,11 +75,11 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Node 20
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up Node 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
           cache-dependency-path: frontend/package-lock.json
       # frontend/package-lock.json verified present in the repo
